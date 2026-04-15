@@ -4,6 +4,10 @@ region: sgp  # Singapore - đổi thành: nyc (New York), sfo (San Francisco), f
 services:
   # ─── BACKEND ────────────────────────────────────────────────────────────────
   - name: backend
+    github:
+      repo: vydam-ctrl/worklenz   # <-- đổi nếu tên repo khác
+      branch: main
+      deploy_on_push: true
     dockerfile_path: worklenz-backend/Dockerfile
     source_dir: /
     http_port: 3000
@@ -114,6 +118,10 @@ services:
 
   # ─── FRONTEND ───────────────────────────────────────────────────────────────
   - name: frontend
+    github:
+      repo: vydam-ctrl/worklenz   # <-- đổi nếu tên repo khác
+      branch: main
+      deploy_on_push: true
     dockerfile_path: worklenz-frontend/Dockerfile
     source_dir: /
     http_port: 5000
