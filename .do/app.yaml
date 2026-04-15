@@ -1,0 +1,160 @@
+name: worklenz
+region: sgp  # Singapore - đổi thành: nyc (New York), sfo (San Francisco), fra (Frankfurt), blr (Bangalore)
+
+services:
+  # ─── BACKEND ────────────────────────────────────────────────────────────────
+  - name: backend
+    dockerfile_path: worklenz-backend/Dockerfile
+    source_dir: /
+    http_port: 3000
+    instance_size_slug: professional-xs   # 1 vCPU, 512MB RAM - tăng lên nếu cần
+    instance_count: 1
+    routes:
+      - path: /api
+      - path: /public
+      - path: /secure
+      - path: /csrf-token
+      - path: /socket.io
+      - path: /socket
+      - path: /uploads
+    health_check:
+      http_path: /public/health
+      initial_delay_seconds: 30
+      period_seconds: 30
+      timeout_seconds: 10
+      failure_threshold: 3
+    envs:
+      - key: NODE_ENV
+        value: "production"
+      - key: PORT
+        value: "3000"
+      - key: TZ
+        value: "Asia/Ho_Chi_Minh"
+
+      # Database - tự động lấy từ DO Managed PostgreSQL
+      - key: DB_HOST
+        value: ${worklenz-db.HOSTNAME}
+      - key: DB_PORT
+        value: ${worklenz-db.PORT}
+      - key: DB_NAME
+        value: ${worklenz-db.DATABASE}
+      - key: DB_USER
+        value: ${worklenz-db.USERNAME}
+      - key: DB_PASSWORD
+        value: ${worklenz-db.PASSWORD}
+        type: SECRET
+      - key: DB_MAX_CLIENTS
+        value: "25"
+
+      # Redis - tự động lấy từ DO Managed Redis
+      - key: REDIS_HOST
+        value: ${worklenz-redis.HOSTNAME}
+      - key: REDIS_PORT
+        value: ${worklenz-redis.PORT}
+      - key: REDIS_PASSWORD
+        value: ${worklenz-redis.PASSWORD}
+        type: SECRET
+      - key: REDIS_DB
+        value: "0"
+
+      # CORS & Frontend URL - thay YOUR_APP_DOMAIN sau khi deploy lần đầu
+      - key: FRONTEND_URL
+        value: "https://YOUR_APP_DOMAIN.ondigitalocean.app"
+      - key: SERVER_CORS
+        value: "https://YOUR_APP_DOMAIN.ondigitalocean.app"
+      - key: SOCKET_IO_CORS
+        value: "https://YOUR_APP_DOMAIN.ondigitalocean.app"
+
+      # Security secrets - THAY BẰNG GIÁ TRỊ THẬT (dùng: openssl rand -hex 32)
+      - key: SESSION_SECRET
+        value: "REPLACE_WITH_32_CHAR_HEX_STRING"
+        type: SECRET
+      - key: COOKIE_SECRET
+        value: "REPLACE_WITH_32_CHAR_HEX_STRING"
+        type: SECRET
+      - key: JWT_SECRET
+        value: "REPLACE_WITH_32_CHAR_HEX_STRING"
+        type: SECRET
+
+      # DO Spaces (S3-compatible, thay MinIO)
+      - key: STORAGE_PROVIDER
+        value: "s3"
+      - key: AWS_REGION
+        value: "sgp1"   # region của DO Spaces đã tạo
+      - key: AWS_BUCKET
+        value: "worklenz-files"
+      - key: AWS_ACCESS_KEY_ID
+        value: "REPLACE_WITH_SPACES_ACCESS_KEY"
+        type: SECRET
+      - key: AWS_SECRET_ACCESS_KEY
+        value: "REPLACE_WITH_SPACES_SECRET_KEY"
+        type: SECRET
+      - key: S3_URL
+        value: "https://sgp1.digitaloceanspaces.com"   # endpoint DO Spaces
+
+      # Email (tùy chọn - cần AWS SES hoặc SMTP)
+      - key: ENABLE_EMAIL_CRONJOBS
+        value: "false"
+
+      # Google OAuth (tùy chọn)
+      - key: GOOGLE_CLIENT_ID
+        value: ""
+      - key: GOOGLE_CLIENT_SECRET
+        value: ""
+        type: SECRET
+      - key: GOOGLE_CALLBACK_URL
+        value: "https://YOUR_APP_DOMAIN.ondigitalocean.app/api/auth/google/callback"
+
+      # reCAPTCHA (tùy chọn)
+      - key: GOOGLE_CAPTCHA_SECRET_KEY
+        value: ""
+        type: SECRET
+      - key: GOOGLE_CAPTCHA_PASS_SCORE
+        value: "0.5"
+
+  # ─── FRONTEND ───────────────────────────────────────────────────────────────
+  - name: frontend
+    dockerfile_path: worklenz-frontend/Dockerfile
+    source_dir: /
+    http_port: 5000
+    instance_size_slug: basic-xxs   # 1 shared vCPU, 512MB RAM
+    instance_count: 1
+    routes:
+      - path: /
+    health_check:
+      http_path: /
+      initial_delay_seconds: 20
+      period_seconds: 30
+    envs:
+      # Runtime injection - không cần rebuild khi thay đổi
+      - key: VITE_API_URL
+        value: "https://YOUR_APP_DOMAIN.ondigitalocean.app"
+      - key: VITE_SOCKET_URL
+        value: "wss://YOUR_APP_DOMAIN.ondigitalocean.app"
+      - key: VITE_APP_TITLE
+        value: "Worklenz"
+      - key: VITE_APP_ENV
+        value: "production"
+      - key: VITE_ENABLE_RECAPTCHA
+        value: "false"
+      - key: VITE_RECAPTCHA_SITE_KEY
+        value: ""
+      - key: VITE_ENABLE_GOOGLE_LOGIN
+        value: "false"
+      - key: VITE_ENABLE_SURVEY_MODAL
+        value: "false"
+
+# ─── MANAGED DATABASES ────────────────────────────────────────────────────────
+databases:
+  - name: worklenz-db
+    engine: PG
+    version: "15"
+    size: db-s-1vcpu-1gb   # $15/tháng - tăng lên db-s-1vcpu-2gb nếu cần
+    num_nodes: 1
+    production: false       # Đổi thành true để bật daily backups
+
+  - name: worklenz-redis
+    engine: REDIS
+    version: "7"
+    size: db-s-1vcpu-1gb   # $15/tháng
+    num_nodes: 1
