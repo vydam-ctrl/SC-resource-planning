@@ -35,7 +35,7 @@ services:
       - key: TZ
         value: "Asia/Ho_Chi_Minh"
 
-      # Database - tự động lấy từ DO Managed PostgreSQL
+      # Database - DO Dev Database (free, tự động inject)
       - key: DB_HOST
         value: ${worklenz-db.HOSTNAME}
       - key: DB_PORT
@@ -48,15 +48,15 @@ services:
         value: ${worklenz-db.PASSWORD}
         type: SECRET
       - key: DB_MAX_CLIENTS
-        value: "25"
+        value: "10"
 
-      # Redis - tự động lấy từ DO Managed Redis
+      # Redis - Upstash (free tier tại upstash.com)
       - key: REDIS_HOST
-        value: ${worklenz-redis.HOSTNAME}
+        value: "exotic-whippet-99846.upstash.io"   # vd: us1-xxx.upstash.io
       - key: REDIS_PORT
-        value: ${worklenz-redis.PORT}
+        value: "6379"
       - key: REDIS_PASSWORD
-        value: ${worklenz-redis.PASSWORD}
+        value: "gQAAAAAAAYYGAAIncDE0MTY3NzYzYTBhMWM0ZjMyYjJjNjI5ZjRjOTBmNmI5NHAxOTk4NDY"
         type: SECRET
       - key: REDIS_DB
         value: "0"
@@ -71,30 +71,28 @@ services:
 
       # Security secrets - THAY BẰNG GIÁ TRỊ THẬT (dùng: openssl rand -hex 32)
       - key: SESSION_SECRET
-        value: "REPLACE_WITH_32_CHAR_HEX_STRING"
+        value: "0730433a11b20355b796022859dfd736d1cd03940c19c87c5c9c81e8a0880132"
         type: SECRET
       - key: COOKIE_SECRET
-        value: "REPLACE_WITH_32_CHAR_HEX_STRING"
+        value: "2afe80c752ca47f3b4e14348fb1da2622bf448c42e9fe11250a580eef7301430"
         type: SECRET
       - key: JWT_SECRET
-        value: "REPLACE_WITH_32_CHAR_HEX_STRING"
+        value: "2ce6d70b35a46a5e67ff132b693109eef330787795cec123e29ccbe1ce525356"
         type: SECRET
 
-      # DO Spaces (S3-compatible, thay MinIO)
+      # Storage - tắt (không dùng file upload)
       - key: STORAGE_PROVIDER
         value: "s3"
       - key: AWS_REGION
-        value: "sgp1"   # region của DO Spaces đã tạo
+        value: ""
       - key: AWS_BUCKET
-        value: "worklenz-files"
+        value: ""
       - key: AWS_ACCESS_KEY_ID
-        value: "REPLACE_WITH_SPACES_ACCESS_KEY"
-        type: SECRET
+        value: ""
       - key: AWS_SECRET_ACCESS_KEY
-        value: "REPLACE_WITH_SPACES_SECRET_KEY"
-        type: SECRET
+        value: ""
       - key: S3_URL
-        value: "https://sgp1.digitaloceanspaces.com"   # endpoint DO Spaces
+        value: ""
 
       # Email (tùy chọn - cần AWS SES hoặc SMTP)
       - key: ENABLE_EMAIL_CRONJOBS
@@ -152,17 +150,10 @@ services:
       - key: VITE_ENABLE_SURVEY_MODAL
         value: "false"
 
-# ─── MANAGED DATABASES ────────────────────────────────────────────────────────
+# ─── DATABASES ────────────────────────────────────────────────────────────────
 databases:
+  # DO Dev Database - miễn phí, App Platform tự quản lý
   - name: worklenz-db
     engine: PG
     version: "15"
-    size: db-s-1vcpu-1gb   # $15/tháng - tăng lên db-s-1vcpu-2gb nếu cần
-    num_nodes: 1
-    production: false       # Đổi thành true để bật daily backups
-
-  - name: worklenz-redis
-    engine: REDIS
-    version: "7"
-    size: db-s-1vcpu-1gb   # $15/tháng
-    num_nodes: 1
+    production: false

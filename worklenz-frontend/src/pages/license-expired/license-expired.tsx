@@ -10,7 +10,7 @@ const LicenseExpired = () => {
   const authService = useAuthService();
 
   // Direct fallback content in case of translation issues
-  const fallbackTitle = 'Your Worklenz trial has expired!';
+  const fallbackTitle = 'Your SCRP trial has expired!';
   const fallbackSubtitle = 'Please upgrade now.';
   const fallbackButton = 'Upgrade now';
 
